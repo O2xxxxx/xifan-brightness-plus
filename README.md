@@ -1,25 +1,25 @@
 # 稀饭亮度增强 Plus
 
-一加 12（PJD110）专用 KernelSU 模块。v3.2.1 保留 ColorOS 17 原厂低亮度曲线，提高强光环境下的自动亮度目标，实时 WebUI 可跟随系统切换深浅色。
+一加 12（PJD110）专用 KernelSU 模块。v3.2.2 保留 ColorOS 17 原厂低亮度曲线，提高强光环境下的自动亮度目标，WebUI 支持前后光感实时曲线、RGBC 诊断和深浅色自适应。
 
-**[下载 v3.2.1 刷机包](https://github.com/O2xxxxx/xifan-brightness-plus/releases/download/v3.2.1/brightnessplus-v3.2.1.zip)** · [版本说明](https://github.com/O2xxxxx/xifan-brightness-plus/releases/tag/v3.2.1) · [ColorOS 16 旧版 v2.0](https://github.com/O2xxxxx/xifan-brightness-plus/releases/tag/v2.0)
+**[下载 v3.2.2 刷机包](https://github.com/O2xxxxx/xifan-brightness-plus/releases/download/v3.2.2/brightnessplus-v3.2.2.zip)** · [版本说明](https://github.com/O2xxxxx/xifan-brightness-plus/releases/tag/v3.2.2) · [ColorOS 16 旧版 v2.0](https://github.com/O2xxxxx/xifan-brightness-plus/releases/tag/v2.0)
 
 ## 兼容性与安装
 
 亮度曲线沿用 [v3.2](https://github.com/O2xxxxx/xifan-brightness-plus/releases/tag/v3.2) 的配置，已在 `PJD110_17.0.0.100(CN01)` 上实测。安装脚本检查机型和系统版本。开机时还会校验原厂面板表与公共亮度配置的 SHA-256，文件不匹配时跳过增强挂载。
 
-1. 下载 Release 附件 `brightnessplus-v3.2.1.zip`。GitHub 自动生成的 Source code 压缩包仅供查看源码。
+1. 下载 Release 附件 `brightnessplus-v3.2.2.zip`。GitHub 自动生成的 Source code 压缩包仅供查看源码。
 2. 在 KernelSU 管理器的模块页选择本地安装，选中 ZIP 后重启手机。
 3. 从模块卡片或 KsuWebUI 打开「稀饭亮度增强 Plus」，确认「强光增强曲线」显示「已挂载」。
 4. 打开系统自动亮度，在不同光照下观察照度、自动目标与亮度趋势。
 
-从 v2.0 升级时，旧版写入的持久属性可能保留。v3.2.1 不写入这些属性，也不会自动清理旧值。禁用或卸载模块后重启，系统将恢复使用原厂曲线。
+从 v2.0 升级时，旧版写入的持久属性可能保留。v3.2.2 不写入这些属性，也不会自动清理旧值。禁用或卸载模块后重启，系统将恢复使用原厂曲线。
 
 ## 强光增强范围
 
 模块从本机原厂配置生成第 31 号曲线，仅修改下表中的 6 个目标点。**2000 lx 及以下保持原厂曲线**，从 2000 到 4000 lx 之间由系统插值过渡。系统最低亮度设置和个人偏好保持不变。
 
-| 环境照度（lx） | 原厂目标（nit） | v3.2.1 目标（nit） |
+| 环境照度（lx） | 原厂目标（nit） | v3.2.2 目标（nit） |
 | ---: | ---: | ---: |
 | 4000 | 391 | 425 |
 | 7000 | 500 | 550 |
@@ -34,12 +34,15 @@
 
 **主题跟随系统。** 亮度卡片、趋势图、状态提示和按钮会随系统切换深色或浅色，无需单独设置。页面优先读取 Android 当前主题，读取不到时沿用 WebView 的配色偏好。
 
-页面每次采样完成约 2 秒后刷新，显示最近 30 次亮度变化。可手动暂停，页面隐藏时自动停止轮询。
+**前后光感分开显示。** 前置卡片显示系统融合照度，后置卡片显示后置传感器照度。每张卡片都有独立的 lx 数值、上报时间、状态和趋势图。两张图各自从零到最近 30 次采样的峰值缩放，比较照度大小时请看数字。
+
+每次采样完成约 2 秒后刷新，时间取自传感器事件。超过 10 秒未上报会保留最后的数值并标记过期。息屏、过期、缺失时不补零，光感曲线会断开。手动暂停或页面隐藏后停止轮询，历史数据只保留在当前页面。
 
 | 观察项 | 如何判断 |
 | --- | --- |
 | 强光增强曲线 | 「已挂载」表示已核对系统显示服务可见的挂载记录和文件摘要。室内显示原厂曲线区间属于正常现象。 |
-| 前置融合、后置光感 | 取自传感器最近一次上报，息屏后可能保留旧值。明亮处读数持续为零时，检查前置颜色校准。 |
+| 前置光感、后置光感 | 0.00 lx 表示收到了零值，暗处或遮挡都可能出现。「—」表示暂无可用数值。 |
+| 前置 RGBC | 红、绿、蓝、清光四通道取自 PJD110 前置融合事件，数值不是 lx。若明亮处四项持续为零，可结合校准状态排查。 |
 | 实时照度、系统采纳 | 两者可能因系统滤波而短时不同。观察采纳值能帮助判断亮度变化是否滞后。 |
 | 自动目标、最低亮度 | 暗处系统亮度高于自动目标时，检查系统设置的最低亮度。面板背光使用独立刻度。 |
 | 前置颜色校准 | 只读检查 6 个系数。若全部为零且光感持续异常，需要单独排查设备校准数据。模块不会修改 `persist` 分区。 |
@@ -50,7 +53,7 @@
 
 ```sh
 python build.py
-python -m zipfile -t brightnessplus-v3.2.1.zip
+python -m zipfile -t brightnessplus-v3.2.2.zip
 ```
 
 已安装模块的设备可通过 ADB 读取与 WebUI 相同的状态。
@@ -61,4 +64,4 @@ adb shell "su -c 'sh /data/adb/modules/brightnessplus/status.sh'"
 
 [安装检查](module/customize.sh) · [曲线与挂载](module/post-fs-data.sh) · [状态采集](module/status.sh) · [WebUI](module/webroot/index.html)
 
-原厂显示配置版权归原厂所有。v3.2.1 在设备上读取配置并生成修改后的曲线，发布包不包含完整原厂 XML。
+原厂显示配置版权归原厂所有。v3.2.2 在设备上读取配置并生成修改后的曲线，发布包不包含完整原厂 XML。

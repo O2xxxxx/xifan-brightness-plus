@@ -35,6 +35,34 @@ p{margin:10px 0 0}
 button{border:1px solid var(--border);border-radius:18px;background:var(--card);color:inherit;padding:7px 15px;flex-shrink:0}
 footer{margin:18px 3px}
 i{display:inline-block;height:13px;width:13px;border-radius:50%;background:var(--sun);margin-right:9px;box-shadow:0 0 14px #ffa33f66}
+#frontCard{--accent:#006d65}
+#rearCard{--accent:#5748ae}
+:root[data-theme="dark"] #frontCard{--accent:#62e2cc}
+:root[data-theme="dark"] #rearCard{--accent:#bcb0ff}
+.sensors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sensor{padding:16px 14px}
+.sensor h2{font-size:14px;margin:0;color:var(--accent)}
+.sensor h2:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px}
+.sensor b{font-size:clamp(20px,5.8vw,28px);letter-spacing:-.6px}
+.sensor b small{font-weight:400;letter-spacing:0}
+.sensor svg{height:58px;color:var(--accent)}
+.sensor small{display:block}
+.sensor b small{display:inline}
+.sensor .flag{font-size:12px;color:var(--accent)}
+.sensor[data-muted] .flag,#cal[data-warn]{color:var(--warn)}
+.sensor[data-muted] b{color:var(--muted)}
+.channels{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.channels div{border-left:3px solid var(--tone);padding-left:9px}
+.channels b{font-size:16px;margin:0}
+#diagnosis{border-top:1px solid var(--edge);padding-top:12px}
+#cal{font-size:13px;color:var(--ok)}
+#calibration{margin-top:10px}
+@media(max-width:370px){
+ .sensor{padding:14px 10px}
+ .sensors{gap:6px}
+ header{font-size:16px}
+}
+@media(max-width:335px){.sensors{grid-template-columns:1fr}}
 </style>
 <script>
 // Use the WebView preference immediately. Some hosts pin it to their own theme.
@@ -45,7 +73,7 @@ function applyTheme(system){
 applyTheme()
 scheme.addEventListener('change',()=>applyTheme())
 </script>
-<header><span><i></i>亮度增强 Plus</span><small>PJD110 · v3.2.1</small></header>
+<header><span><i></i>亮度增强 Plus</span><small>PJD110 · v3.2.2</small></header>
 <main><section>系统亮度<span id="mode">连接中</span></section>
 <strong id="pct">—</strong>
 <section><span id="level">—</span><span id="screen"></span></section>
@@ -53,12 +81,37 @@ scheme.addEventListener('change',()=>applyTheme())
 <path d="M0 3H300M0 33H300M0 63H300" stroke="var(--grid)" stroke-dasharray="3 4"/>
 <polyline id="line" fill="none" stroke="var(--line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
 <section><small>最近 30 次采样</small><small>现在</small></section></main>
+<div class="sensors">
+<article class="sensor" id="frontCard">
+ <h2>前置光感</h2>
+ <b><span id="front">—</span> <small>lx</small></b>
+ <span class="flag" id="frontFlag">等待读数</span>
+ <svg viewBox="0 0 144 58" preserveAspectRatio="none" role="img" aria-label="前置光感最近 30 次采样">
+  <path d="M3 4H141M3 29H141M3 54H141" stroke="var(--edge)" stroke-dasharray="3 3"/>
+  <path id="frontLine" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle id="frontDot" cx="141" cy="54" r="0" fill="currentColor"/>
+ </svg>
+ <small>峰值 <span id="frontPeak">—</span> lx</small>
+ <small>上报 <span id="frontTime">—</span></small>
+</article>
+<article class="sensor" id="rearCard">
+ <h2>后置光感</h2>
+ <b><span id="rear">—</span> <small>lx</small></b>
+ <span class="flag" id="rearFlag">等待读数</span>
+ <svg viewBox="0 0 144 58" preserveAspectRatio="none" role="img" aria-label="后置光感最近 30 次采样">
+  <path d="M3 4H141M3 29H141M3 54H141" stroke="var(--edge)" stroke-dasharray="3 3"/>
+  <path id="rearLine" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle id="rearDot" cx="141" cy="54" r="0" fill="currentColor"/>
+ </svg>
+ <small>峰值 <span id="rearPeak">—</span> lx</small>
+ <small>上报 <span id="rearTime">—</span></small>
+</article>
+</div>
+<p>前置显示融合照度。两条曲线各自按最近 30 次采样的峰值缩放，缺失或过期时断开。</p>
 <article><section>强光增强曲线<span id="state">正在检查</span></section><p id="desc"></p></article>
 <article class="grid">
-<div><small>前置融合 · lx</small><b id="front">—</b></div>
-<div><small>后置光感 · lx</small><b id="rear">—</b></div>
 <div><small>实时照度 · lx</small><b id="live">—</b></div>
-<div><small>采样提示</small><b id="hint">—</b></div>
+<div><small>自动目标占比</small><b id="targetPct">—</b></div>
 <div><small>系统采纳 · lx</small><b id="lux">—</b></div>
 <div><small>自动亮度目标</small><b id="auto">—</b></div>
 <div><small>面板背光值</small><b id="raw">—</b></div>
@@ -66,7 +119,17 @@ scheme.addEventListener('change',()=>applyTheme())
 <div><small>高亮模式 · HBM</small><b id="hbm">—</b></div>
 <div><small>面板背光上限</small><b id="cap">—</b></div>
 </article>
-<article><section>前置颜色校准<span id="cal">—</span></section><p>只读检查 6 个通道系数。暗处照度为零时，可结合这里的结果判断。</p></article>
+<article>
+<section>前置 RGBC 通道<small id="channelTime">—</small></section>
+<div class="channels">
+<div style="--tone:#ed716a"><small>R · 红光</small><b id="channelR">—</b></div>
+<div style="--tone:#35b990"><small>G · 绿光</small><b id="channelG">—</b></div>
+<div style="--tone:#6796ee"><small>B · 蓝光</small><b id="channelB">—</b></div>
+<div style="--tone:#a0a7b2"><small>C · 清光</small><b id="channelC">—</b></div>
+</div>
+<section id="calibration">颜色校准<span id="cal">—</span></section>
+<p id="diagnosis"></p>
+</article>
 <p>百分比按当前亮度上限计算。光感取最近一次上报，息屏时可能保留旧值。背光值使用面板自己的刻度。最低亮度设置可能使系统亮度高于自动目标。</p>
 <footer><span id="stamp" role="status">正在读取设备数据</span><button id="pause">暂停刷新</button></footer>
 <script>
@@ -82,9 +145,44 @@ function read(){
   catch(e){clear();reject(e)}
  })
 }
+const trends={front:[],rear:[]}
+function plot(k,value){
+ const series=trends[k]
+ series.push(value)
+ if(series.length>30)series.shift()
+ const valid=series.filter(x=>x!=null)
+ const peak=valid.length?Math.max(...valid):null
+ put(k+'Peak',peak?.toFixed(2)??'—')
+ const y=x=>54-50*x/(peak||1)
+ let path=''
+ series.forEach((x,i)=>{
+  if(x==null)return
+  const px=3+(30-series.length+i)*138/29
+  path+=(series[i-1]==null?'M':'L')+px+' '+y(x)
+  if(series[i-1]==null)path+='h0.01'
+ })
+ el(k+'Line').setAttribute('d',path)
+ const dot=el(k+'Dot')
+ dot.setAttribute('r',value==null?0:3)
+ if(value!=null)dot.setAttribute('cy',y(value))
+}
+function sensor(k,d,num){
+ const value=num(k),ts=num(k+'Ts'),now=num('uptime')
+ const age=now==null||ts==null?null:now-ts
+ const fresh=age!=null&&age>=-1&&age<=10&&d.screen==='ON'
+ const active=fresh&&value!=null
+ const label=value==null?'暂无数据':d.screen==='OFF'||d.screen==='DOZE'?'息屏 · 上次值':
+  age>10?'已过期 · '+Math.floor(age)+' 秒前':!fresh?'时间未确认':value===0?'零照度':'实时读数'
+ put(k,value?.toFixed(2)??'—')
+ put(k+'Flag',label)
+ put(k+'Time',d[k+'Time']||'—')
+ el(k+'Card').toggleAttribute('data-muted',!active)
+ plot(k,active?value:null)
+ return active
+}
 function render(d){
  applyTheme(d.theme)
- const num=k=>d[k] && Number.isFinite(+d[k]) && +d[k]>=0 ? +d[k] : null
+ const num=k=>d[k]!=null && d[k]!=='' && Number.isFinite(+d[k]) && +d[k]>=0 ? +d[k] : null
  const v=num('value'),m=num('max'),lux=num('lux'),auto=num('auto')
  const pct=v!=null && m>0 ? 100*v/m : null
  put('pct',pct==null?'—':pct.toFixed(1)+'%')
@@ -92,9 +190,26 @@ function render(d){
  put('mode',({1:'自动调节',0:'手动调节'})[d.mode]||'—')
  put('screen',({ON:'亮屏',OFF:'息屏',DOZE:'息屏显示'})[d.screen]||'')
  for(const k of ['raw','floor','cap'])put(k,num(k)??'—')
- for(const k of ['front','rear','live','lux'])put(k,num(k)?.toFixed(1)??'—')
- put('cal',num('zero')==null?'未读取':num('zero')===0?'6 项均非零':num('zero')+' 项为零')
- put('hint',num('front')===0?'前置读数为零':num('front')==null?'暂无前置数据':'前置有读数')
+ for(const k of ['live','lux'])put(k,num(k)?.toFixed(2)??'—')
+ const fresh=sensor('front',d,num)
+ const rearFresh=sensor('rear',d,num)
+ const channels=Array.from('RGBC',key=>{
+  const name='channel'+key,x=fresh?num(name):null
+  put(name,x?.toFixed(2)??'—')
+  return x
+ })
+ put('channelTime',fresh?d.frontTime||'—':'暂无新数据')
+ const zero=num('zero')
+ put('cal',zero==null?'未读取':zero===0?'6 项均非零':zero+' 项为零')
+ el('cal').toggleAttribute('data-warn',zero!==0)
+ const advice=zero>0?'发现零值校准系数，请核对本机校准数据。模块只读检查，不会改写。':
+  !fresh?'暂无有效前置采样，请在亮屏且开启自动亮度时观察。':
+  channels.some(x=>x==null)?'当前系统未提供完整 RGBC 数据。':
+  num('front')===0&&channels.every(x=>x===0)?'前置和四个通道均为零。请移到亮处复测，若持续为零再检查校准。':
+  num('front')===0?'前置融合照度为零，暗处可能出现此读数。':
+  '通道值来自前置传感器事件，单位与照度不同。'
+ put('diagnosis',advice+(rearFresh&&num('rear')===0?' 后置为零时可检查是否被遮挡。':''))
+ put('targetPct',d.mode==='1'&&auto!=null&&m>0?(100*auto/m).toFixed(1)+'%':'—')
  put('auto',d.mode==='1' && auto!=null?Math.round(auto):'—')
  put('hbm',({0:'关闭',1:'阳光屏',2:'HDR'})[d.hbm]||'—')
  const ok=d.status==='active'
@@ -113,11 +228,21 @@ async function tick(){
   const out=await read()
   const data=Object.fromEntries(out.trim().split(/\r?\n/).map(s=>s.split('=').map(x=>x.trim())))
   if(!data.status)throw Error()
-  render(data);put('stamp','更新于 '+new Date().toLocaleTimeString())
- }catch{render({});put('stamp','读取失败，请从模块管理器打开')}
+  if(!paused&&!document.hidden){render(data);put('stamp','更新于 '+new Date().toLocaleTimeString())}
+ }catch{if(!paused&&!document.hidden){render({});put('stamp','读取失败，请从模块管理器打开')}}
  finally{busy=false;if(!paused&&!document.hidden)timer=setTimeout(tick,2000)}
 }
-el('pause').onclick=()=>{paused=!paused;put('pause',paused?'继续刷新':'暂停刷新');tick()}
-document.addEventListener('visibilitychange',tick)
+function interrupt(){
+ if(document.hidden||paused){
+  clearTimeout(timer)
+  for(const k of ['front','rear']){
+   if(trends[k].length&&trends[k].at(-1)!=null)plot(k,null)
+   put(k+'Flag',paused?'已暂停':'等待刷新')
+  }
+  put('stamp',paused?'采样已暂停':'正在刷新')
+ }else tick()
+}
+el('pause').onclick=()=>{paused=!paused;put('pause',paused?'继续刷新':'暂停刷新');interrupt()}
+document.addEventListener('visibilitychange',interrupt)
 tick()
 </script></html>

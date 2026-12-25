@@ -35,12 +35,31 @@ dumpsys display | awk -F= '
 /^ +mScreenState=/ && !s++ {print "screen=" $2}
 '
 
+# PJD110 fusion events carry lux, CCT, then R/G/B/C. Keep the newest event
+# per sensor, using boot time for age so clock and timezone changes are harmless.
 dumpsys sensorservice | awk '
 /Fusion Light Sensor Next Gen: last/ {k="front";next}
 /Ambient Light Sensor Rear Non-wakeup: last/ {k="rear";next}
-k && /wall=/ {split($0,a,") "); split(a[2],b,","); if (b[1] ~ /^[0-9.]+$/) v[k]=b[1];next}
+k && /[(]ts=[0-9.]+, wall=[0-9:.]+[)]/ {
+  split($0,a,"ts="); split(a[2],b,", wall="); split(b[2],c,"[)] ")
+  if (k in ts && ts[k]+0>b[1]+0) next
+  ts[k]=b[1]; stamp[k]=substr(c[1],1,8)
+  n=split(c[2],v,", *")
+  lux[k]=v[1]
+  if (k=="front") for (i=1;i<=4;i++) rgbc[i]=(n>=6?v[i+2]:"")
+  next
+}
 { k="" }
-END{for (k in v) print k "=" v[k]}'
+END {
+  for (k in ts) {
+    print k "Time=" stamp[k]
+    print k "Ts=" ts[k]
+    if (lux[k] ~ /^[0-9]+([.][0-9]+)?$/) print k "=" lux[k]
+  }
+  for (i=1;i<=4;i++) if (rgbc[i] ~ /^[0-9]+([.][0-9]+)?$/)
+    print "channel" substr("RGBC",i,1) "=" rgbc[i]
+}'
+echo uptime=$(cut -d" " -f1 /proc/uptime)
 
 # Read-only check for the six front calibration fields. Never change persist.
 cal=/mnt/vendor/persist/sensors/registry/registry/alsps_platform.cct.fac_cal
