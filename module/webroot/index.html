@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>稀饭亮度增强 Plus</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:580px;background:#101417;color:#f4f6f5;font:14px/1.5 system-ui;font-variant-numeric:tabular-nums;padding:calc(24px + env(safe-area-inset-top)) 18px 32px}
+header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-size:19px;font-weight:600}small,footer,p{font-size:12px;color:#a6b3bb}article{background:#1c2328;border-radius:22px;padding:19px;margin-top:14px}
+#state{color:#ffbf80;font-size:13px}#state.on{color:#8ee2bd}main{background:linear-gradient(120deg,#ffe9b9,#ffa85b);color:#33210f;margin-top:22px;padding:21px;border-radius:26px;overflow:hidden;position:relative}
+main small{color:#633f24}strong{display:block;font:600 60px/1.4 system-ui;letter-spacing:-3px}svg{width:100%;height:68px;display:block;margin:8px 0}b{font-size:19px;display:block;margin-top:5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px 12px}p{margin:10px 0 0}button{border:1px solid #566167;border-radius:18px;background:transparent;color:inherit;padding:7px 15px}footer{margin:18px 3px}i{display:inline-block;height:13px;width:13px;border-radius:50%;background:#ffbc66;margin-right:9px;box-shadow:0 0 14px #ffa33f88}
+</style>
+<header><span><i></i>亮度增强 Plus</span><small>PJD110 · v3.2</small></header>
+<main><section>系统亮度<span id="mode">连接中</span></section>
+<strong id="pct">—</strong>
+<section><span id="level">—</span><span id="screen"></span></section>
+<svg viewBox="0 0 300 66" preserveAspectRatio="none" aria-label="系统亮度趋势">
+<path d="M0 3H300M0 33H300M0 63H300" stroke="#79461a44" stroke-dasharray="3 4"/>
+<polyline id="line" fill="none" stroke="#663610" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<section><small>最近 30 次采样</small><small>现在</small></section></main>
+<article><section>强光增强曲线<span id="state">正在检查</span></section><p id="desc"></p></article>
+<article class="grid">
+<div><small>前置融合 · lx</small><b id="front">—</b></div>
+<div><small>后置光感 · lx</small><b id="rear">—</b></div>
+<div><small>实时照度 · lx</small><b id="live">—</b></div>
+<div><small>采样提示</small><b id="hint">—</b></div>
+<div><small>系统采纳 · lx</small><b id="lux">—</b></div>
+<div><small>自动亮度目标</small><b id="auto">—</b></div>
+<div><small>面板背光值</small><b id="raw">—</b></div>
+<div><small>系统最低亮度设置</small><b id="floor">—</b></div>
+<div><small>高亮模式 · HBM</small><b id="hbm">—</b></div>
+<div><small>面板背光上限</small><b id="cap">—</b></div>
+</article>
+<article><section>前置颜色校准<span id="cal">—</span></section><p>只读检查 6 个通道系数。暗处照度为零时，可结合这里的结果判断。</p></article>
+<p>百分比按当前亮度上限计算。光感取最近一次上报，息屏时可能保留旧值。背光值使用面板自己的刻度。最低亮度设置可能使系统亮度高于自动目标。</p>
+<footer><span id="stamp" role="status">正在读取设备数据</span><button id="pause">暂停刷新</button></footer>
+<script>
+const el=id=>document.getElementById(id), put=(id,v)=>el(id).textContent=v
+let historyPoints=[],paused=false,busy=false,timer,seq=0
+function read(){
+ return new Promise((resolve,reject)=>{
+  const key='bpRead'+(++seq)
+  const clear=()=>{clearTimeout(timeout);delete window[key]}
+  const timeout=setTimeout(()=>{clear();reject()},8000)
+  window[key]=(code,out)=>{clear();Number(code)===0?resolve(out):reject()}
+  try{window.ksu.exec('sh /data/adb/modules/brightnessplus/status.sh','{}',key)}
+  catch(e){clear();reject(e)}
+ })
+}
+function render(d){
+ const num=k=>d[k] && Number.isFinite(+d[k]) && +d[k]>=0 ? +d[k] : null
+ const v=num('value'),m=num('max'),lux=num('lux'),auto=num('auto')
+ const pct=v!=null && m>0 ? 100*v/m : null
+ put('pct',pct==null?'—':pct.toFixed(1)+'%')
+ put('level',pct==null?'暂无量程':Math.round(v)+' / '+m)
+ put('mode',({1:'自动调节',0:'手动调节'})[d.mode]||'—')
+ put('screen',({ON:'亮屏',OFF:'息屏',DOZE:'息屏显示'})[d.screen]||'')
+ for(const k of ['raw','floor','cap'])put(k,num(k)??'—')
+ for(const k of ['front','rear','live','lux'])put(k,num(k)?.toFixed(1)??'—')
+ put('cal',num('zero')==null?'未读取':num('zero')===0?'6 项均非零':num('zero')+' 项为零')
+ put('hint',num('front')===0?'前置读数为零':num('front')==null?'暂无前置数据':'前置有读数')
+ put('auto',d.mode==='1' && auto!=null?Math.round(auto):'—')
+ put('hbm',({0:'关闭',1:'阳光屏',2:'HDR'})[d.hbm]||'—')
+ const ok=d.status==='active'
+ el('state').className=ok?'on':''
+ put('state',ok?'已挂载':({stock:'原厂曲线',panel:'面板配置不匹配',common:'系统曲线不匹配',missing:'挂载未生效',unknown:'等待启动检查'})[d.status]||'未确认')
+ put('desc',(ok?'已核对系统服务可见的配置。'+(d.mode==='0'?'当前为手动模式。':lux==null?'照度未知。':lux<=2000||lux>=40000?'当前照度在原厂曲线区间。':'当前照度进入增强区间，实际输出由系统决定。'):d.status==='stock'?'系统服务使用原厂亮度曲线，增强未生效。':d.status?'检查结果 · '+d.status:'无法获取挂载数据。')+(d.disabled?' 模块已禁用。':'')+(d.pending?' 模块有待重启的更改。':''))
+ if(pct==null)historyPoints=[]
+ else historyPoints=[...historyPoints,pct].slice(-30)
+ el('line').setAttribute('points',historyPoints.map((p,i)=>[(30-historyPoints.length+i)*298/29+1,63-.6*Math.min(100,p)].join(',')).join(' '))
+}
+async function tick(){
+ clearTimeout(timer)
+ if(busy||paused||document.hidden)return
+ busy=true
+ try{
+  const out=await read()
+  const data=Object.fromEntries(out.trim().split(/\r?\n/).map(s=>s.split('=').map(x=>x.trim())))
+  if(!data.status)throw Error()
+  render(data);put('stamp','更新于 '+new Date().toLocaleTimeString())
+ }catch{render({});put('stamp','读取失败，请从模块管理器打开')}
+ finally{busy=false;if(!paused&&!document.hidden)timer=setTimeout(tick,2000)}
+}
+el('pause').onclick=()=>{paused=!paused;put('pause',paused?'继续刷新':'暂停刷新');tick()}
+document.addEventListener('visibilitychange',tick)
+tick()
+</script></html>
