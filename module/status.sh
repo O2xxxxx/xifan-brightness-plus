@@ -15,6 +15,11 @@ esac
 echo status="$status"
 [ ! -e disable ] || echo disabled=1
 [ ! -e update ] || echo pending=update
+# Read the active configuration, including scheduled night mode.
+case "$(cmd activity get-config 2>/dev/null | head -n 1)" in
+  *-notnight-*) echo theme=light ;;
+  *-night-*) echo theme=dark ;;
+esac
 echo mode=$(settings get system screen_brightness_mode)
 echo floor=$(settings get system minimum_screen_brightness_value)
 panel=/sys/class/backlight/panel0-backlight

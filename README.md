@@ -1,25 +1,25 @@
 # 稀饭亮度增强 Plus
 
-一加 12（PJD110）专用 KernelSU 模块。v3.2 保留 ColorOS 17 原厂低亮度曲线，提高强光环境下的自动亮度目标，并提供实时 WebUI。
+一加 12（PJD110）专用 KernelSU 模块。v3.2.1 保留 ColorOS 17 原厂低亮度曲线，提高强光环境下的自动亮度目标，实时 WebUI 可跟随系统切换深浅色。
 
-**[下载 v3.2 刷机包](https://github.com/O2xxxxx/xifan-brightness-plus/releases/download/v3.2/brightnessplus-v3.2.zip)** · [版本说明](https://github.com/O2xxxxx/xifan-brightness-plus/releases/tag/v3.2) · [ColorOS 16 旧版 v2.0](https://github.com/O2xxxxx/xifan-brightness-plus/releases/tag/v2.0)
+**[下载 v3.2.1 刷机包](https://github.com/O2xxxxx/xifan-brightness-plus/releases/download/v3.2.1/brightnessplus-v3.2.1.zip)** · [版本说明](https://github.com/O2xxxxx/xifan-brightness-plus/releases/tag/v3.2.1) · [ColorOS 16 旧版 v2.0](https://github.com/O2xxxxx/xifan-brightness-plus/releases/tag/v2.0)
 
 ## 兼容性与安装
 
-v3.2 已在 `PJD110_17.0.0.100(CN01)` 上实测。安装脚本检查机型和系统版本。开机时还会校验原厂面板表与公共亮度配置的 SHA-256，文件不匹配时跳过增强挂载。
+亮度曲线沿用 [v3.2](https://github.com/O2xxxxx/xifan-brightness-plus/releases/tag/v3.2) 的配置，已在 `PJD110_17.0.0.100(CN01)` 上实测。安装脚本检查机型和系统版本。开机时还会校验原厂面板表与公共亮度配置的 SHA-256，文件不匹配时跳过增强挂载。
 
-1. 下载 Release 附件 `brightnessplus-v3.2.zip`。GitHub 自动生成的 Source code 压缩包仅供查看源码。
+1. 下载 Release 附件 `brightnessplus-v3.2.1.zip`。GitHub 自动生成的 Source code 压缩包仅供查看源码。
 2. 在 KernelSU 管理器的模块页选择本地安装，选中 ZIP 后重启手机。
 3. 从模块卡片或 KsuWebUI 打开「稀饭亮度增强 Plus」，确认「强光增强曲线」显示「已挂载」。
 4. 打开系统自动亮度，在不同光照下观察照度、自动目标与亮度趋势。
 
-从 v2.0 升级时，旧版写入的持久属性可能保留。v3.2 不写入这些属性，也不会自动清理旧值。禁用或卸载模块后重启，系统将恢复使用原厂曲线。
+从 v2.0 升级时，旧版写入的持久属性可能保留。v3.2.1 不写入这些属性，也不会自动清理旧值。禁用或卸载模块后重启，系统将恢复使用原厂曲线。
 
 ## 强光增强范围
 
 模块从本机原厂配置生成第 31 号曲线，仅修改下表中的 6 个目标点。**2000 lx 及以下保持原厂曲线**，从 2000 到 4000 lx 之间由系统插值过渡。系统最低亮度设置和个人偏好保持不变。
 
-| 环境照度（lx） | 原厂目标（nit） | v3.2 目标（nit） |
+| 环境照度（lx） | 原厂目标（nit） | v3.2.1 目标（nit） |
 | ---: | ---: | ---: |
 | 4000 | 391 | 425 |
 | 7000 | 500 | 550 |
@@ -31,6 +31,8 @@ v3.2 已在 `PJD110_17.0.0.100(CN01)` 上实测。安装脚本检查机型和系
 高亮模式（HBM）和温控仍由系统管理。表中数值是曲线目标，实际亮度还受系统策略影响。实机测试中，系统采纳约 22261 lx 时亮度条达到 95.3%，光照减弱后回落到 37.2%。百分比按当前系统亮度上限计算，不能直接换算成实测 nit。
 
 ## WebUI 与排查
+
+**主题跟随系统。** 亮度卡片、趋势图、状态提示和按钮会随系统切换深色或浅色，无需单独设置。页面优先读取 Android 当前主题，读取不到时沿用 WebView 的配色偏好。
 
 页面每次采样完成约 2 秒后刷新，显示最近 30 次亮度变化。可手动暂停，页面隐藏时自动停止轮询。
 
@@ -48,7 +50,7 @@ v3.2 已在 `PJD110_17.0.0.100(CN01)` 上实测。安装脚本检查机型和系
 
 ```sh
 python build.py
-python -m zipfile -t brightnessplus-v3.2.zip
+python -m zipfile -t brightnessplus-v3.2.1.zip
 ```
 
 已安装模块的设备可通过 ADB 读取与 WebUI 相同的状态。
@@ -59,4 +61,4 @@ adb shell "su -c 'sh /data/adb/modules/brightnessplus/status.sh'"
 
 [安装检查](module/customize.sh) · [曲线与挂载](module/post-fs-data.sh) · [状态采集](module/status.sh) · [WebUI](module/webroot/index.html)
 
-原厂显示配置版权归原厂所有。v3.2 在设备上读取配置并生成修改后的曲线，发布包不包含完整原厂 XML。
+原厂显示配置版权归原厂所有。v3.2.1 在设备上读取配置并生成修改后的曲线，发布包不包含完整原厂 XML。

@@ -2,20 +2,56 @@
 <html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>稀饭亮度增强 Plus</title>
+<meta name="color-scheme" content="light dark">
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:580px;background:#101417;color:#f4f6f5;font:14px/1.5 system-ui;font-variant-numeric:tabular-nums;padding:calc(24px + env(safe-area-inset-top)) 18px 32px}
-header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-size:19px;font-weight:600}small,footer,p{font-size:12px;color:#a6b3bb}article{background:#1c2328;border-radius:22px;padding:19px;margin-top:14px}
-#state{color:#ffbf80;font-size:13px}#state.on{color:#8ee2bd}main{background:linear-gradient(120deg,#ffe9b9,#ffa85b);color:#33210f;margin-top:22px;padding:21px;border-radius:26px;overflow:hidden;position:relative}
-main small{color:#633f24}strong{display:block;font:600 60px/1.4 system-ui;letter-spacing:-3px}svg{width:100%;height:68px;display:block;margin:8px 0}b{font-size:19px;display:block;margin-top:5px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px 12px}p{margin:10px 0 0}button{border:1px solid #566167;border-radius:18px;background:transparent;color:inherit;padding:7px 15px}footer{margin:18px 3px}i{display:inline-block;height:13px;width:13px;border-radius:50%;background:#ffbc66;margin-right:9px;box-shadow:0 0 14px #ffa33f88}
+:root {
+ color-scheme:light;
+ --bg:#f4f5f7;--ink:#20272d;--muted:#53616c;--card:#fff;--edge:#dfe4e8;
+ --border:#89959d;--ok:#126747;--warn:#8b4709;--sun:#e7851b;
+ --start:#ffebbc;--end:#ffb467;--hero:#38210e;--label:#684020;
+ --grid:#79461a44;--line:#713a0e;
+}
+:root[data-theme="dark"] {
+ color-scheme:dark;
+ --bg:#101417;--ink:#f4f6f5;--muted:#adbac2;--card:#1c2328;--edge:#2a343b;
+ --border:#74828b;--ok:#8ee2bd;--warn:#ffbf80;--sun:#ffbc66;
+ --start:#55371f;--end:#38251b;--hero:#fff3db;--label:#ffce96;
+ --grid:#ffd59a42;--line:#ffba69;
+}
+*{box-sizing:border-box}
+body{margin:auto;max-width:580px;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui;font-variant-numeric:tabular-nums;padding:calc(24px + env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom))}
+header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{font-size:19px;font-weight:600}
+small,footer,p{font-size:12px;color:var(--muted)}
+article{background:var(--card);box-shadow:inset 0 0 0 1px var(--edge);border-radius:22px;padding:19px;margin-top:14px}
+#state{color:var(--warn);font-size:13px}#state.on{color:var(--ok)}
+main{background:linear-gradient(120deg,var(--start),var(--end));color:var(--hero);margin-top:22px;padding:21px;border-radius:26px;overflow:hidden;position:relative}
+main small{color:var(--label)}
+strong{display:block;font:600 60px/1.4 system-ui;letter-spacing:-3px}
+svg{width:100%;height:68px;display:block;margin:8px 0}
+b{font-size:19px;display:block;margin-top:5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px 12px}
+p{margin:10px 0 0}
+button{border:1px solid var(--border);border-radius:18px;background:var(--card);color:inherit;padding:7px 15px;flex-shrink:0}
+footer{margin:18px 3px}
+i{display:inline-block;height:13px;width:13px;border-radius:50%;background:var(--sun);margin-right:9px;box-shadow:0 0 14px #ffa33f66}
 </style>
-<header><span><i></i>亮度增强 Plus</span><small>PJD110 · v3.2</small></header>
+<script>
+// Use the WebView preference immediately. Some hosts pin it to their own theme.
+const scheme=matchMedia('(prefers-color-scheme: dark)')
+function applyTheme(system){
+ document.documentElement.dataset.theme=['dark','light'].includes(system)?system:(scheme.matches?'dark':'light')
+}
+applyTheme()
+scheme.addEventListener('change',()=>applyTheme())
+</script>
+<header><span><i></i>亮度增强 Plus</span><small>PJD110 · v3.2.1</small></header>
 <main><section>系统亮度<span id="mode">连接中</span></section>
 <strong id="pct">—</strong>
 <section><span id="level">—</span><span id="screen"></span></section>
 <svg viewBox="0 0 300 66" preserveAspectRatio="none" aria-label="系统亮度趋势">
-<path d="M0 3H300M0 33H300M0 63H300" stroke="#79461a44" stroke-dasharray="3 4"/>
-<polyline id="line" fill="none" stroke="#663610" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<path d="M0 3H300M0 33H300M0 63H300" stroke="var(--grid)" stroke-dasharray="3 4"/>
+<polyline id="line" fill="none" stroke="var(--line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
 <section><small>最近 30 次采样</small><small>现在</small></section></main>
 <article><section>强光增强曲线<span id="state">正在检查</span></section><p id="desc"></p></article>
 <article class="grid">
@@ -47,6 +83,7 @@ function read(){
  })
 }
 function render(d){
+ applyTheme(d.theme)
  const num=k=>d[k] && Number.isFinite(+d[k]) && +d[k]>=0 ? +d[k] : null
  const v=num('value'),m=num('max'),lux=num('lux'),auto=num('auto')
  const pct=v!=null && m>0 ? 100*v/m : null
